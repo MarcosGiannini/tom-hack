@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es-ES">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#090519">
+    <meta name="description" content="TOM HACK: videojuego de plataformas y acción techno para el navegador.">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <title>TOM HACK</title>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game" width="1280" height="720" aria-label="Zona de juego TOM HACK"></canvas>
+
+      <section id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-energy">
+          <span class="hud-label">TOM</span>
+          <div class="energy-track"><div id="energy-bar"></div></div>
+          <span id="energy-text">100</span>
+        </div>
+        <div id="beat-indicator" class="beat-indicator" aria-label="Indicador de pulso">
+          <span>1</span><span>2</span><span>3</span><span>4</span>
+        </div>
+        <div class="hud-stage">
+          <span id="stage-label">FASE</span>
+          <strong id="power-label">ONDA SONORA</strong>
+        </div>
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-meta"><span id="boss-name">JEFE</span><span id="boss-state">1/2</span></div>
+          <div class="boss-track"><div id="boss-bar"></div></div>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status"></div>
+
+      <section id="screen-main" class="screen screen-main">
+        <div class="logo-lockup" aria-label="TOM HACK">
+          <span class="logo-kicker">BEAT THE SILENCE</span>
+          <h1><span>TOM</span> HACK</h1>
+          <p>DJ. HÉROE. DISTORSIÓN.</p>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-start" class="primary">INICIAR GIRA</button>
+          <button id="btn-continue" class="secondary">CONTINUAR</button>
+          <button id="btn-dj">MI MÚSICA (MODO DJ)</button>
+          <button id="btn-options">OPCIONES</button>
+          <button id="btn-controls">CONTROLES</button>
+        </div>
+        <p class="menu-hint">Salta, dispara y sincronízate con el pulso. Pulsar ESC pausa la partida.</p>
+      </section>
+
+      <section id="screen-stages" class="screen panel-screen hidden">
+        <header class="panel-header">
+          <button class="back-button" data-back="main" aria-label="Volver al menú principal">←</button>
+          <div>
+            <span class="eyebrow">SELECCIÓN DE FASE</span>
+            <h2>ELIGE TU FRECUENCIA</h2>
+          </div>
+          <span id="stage-progress" class="progress-chip">0/4 JEfes</span>
+        </header>
+        <div id="stage-grid" class="stage-grid"></div>
+        <p class="panel-note">Derrota a los cuatro jefes para abrir la frecuencia final.</p>
+      </section>
+
+      <section id="screen-pause" class="screen dialog-screen hidden">
+        <div class="dialog-card">
+          <span class="eyebrow">SEÑAL EN ESPERA</span>
+          <h2>PAUSA</h2>
+          <button id="btn-resume" class="primary">CONTINUAR</button>
+          <button id="btn-restart">REINICIAR FASE</button>
+          <button id="btn-quit">SALIR A FASES</button>
+        </div>
+      </section>
+
+      <section id="screen-dj" class="screen panel-screen hidden">
+        <header class="panel-header">
+          <button class="back-button" data-back="main" aria-label="Volver al menú principal">←</button>
+          <div>
+            <span class="eyebrow">INDEXEDDB · LOCAL</span>
+            <h2>MI MÚSICA (MODO DJ)</h2>
+          </div>
+        </header>
+        <div class="dj-layout">
+          <div class="dj-import card">
+            <span class="card-number">01</span>
+            <h3>IMPORTA UNA PISTA</h3>
+            <p>MP3 o WAV. El archivo se guarda solo en este dispositivo.</p>
+            <label class="file-drop" for="music-file">
+              <strong>SELECCIONAR ARCHIVO</strong>
+              <span>.mp3 / .wav</span>
+            </label>
+            <input id="music-file" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav">
+            <p id="dj-file-status" class="status-line"></p>
+          </div>
+          <div class="dj-controls card">
+            <span class="card-number">02</span>
+            <h3>CONFIGURA EL PULSO</h3>
+            <label for="dj-bpm">BPM <output id="dj-bpm-output">128</output></label>
+            <input id="dj-bpm" type="range" min="70" max="200" value="128">
+            <button id="btn-tap" class="tap-button">TAP TEMPO <small>pulsa al ritmo</small></button>
+            <p id="tap-info" class="status-line">Dos pulsaciones para empezar.</p>
+          </div>
+        </div>
+        <div id="track-list" class="track-list" aria-label="Pistas guardadas"></div>
+        <button id="btn-use-synth" class="secondary">USAR BANDA SONORA PROCEDURAL</button>
+      </section>
+
+      <section id="screen-options" class="screen panel-screen hidden">
+        <header class="panel-header">
+          <button class="back-button" data-back="main" aria-label="Volver al menú principal">←</button>
+          <div>
+            <span class="eyebrow">AJUSTES DEL SISTEMA</span>
+            <h2>OPCIONES</h2>
+          </div>
+        </header>
+        <div class="options-grid">
+          <label class="option-toggle">
+            <input id="comfort-mode" type="checkbox">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span><strong>MODO CONFORT VISUAL</strong><small>Sin flashes rápidos y con brillo suavizado.</small></span>
+          </label>
+          <label class="option-toggle">
+            <input id="stress-mode" type="checkbox">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span><strong>MODO SIN ESTRÉS</strong><small>Vidas infinitas, más energía y checkpoints frecuentes.</small></span>
+          </label>
+          <div class="volume-control">
+            <label for="music-volume"><strong>MÚSICA</strong><output id="music-volume-output">65 %</output></label>
+            <input id="music-volume" type="range" min="0" max="100" value="65">
+          </div>
+          <div class="volume-control">
+            <label for="sfx-volume"><strong>EFECTOS (SFX)</strong><output id="sfx-volume-output">80 %</output></label>
+            <input id="sfx-volume" type="range" min="0" max="100" value="80">
+          </div>
+        </div>
+        <button id="btn-reset-progress" class="danger-button">BORRAR PROGRESO</button>
+      </section>
+
+      <section id="screen-controls" class="screen panel-screen hidden">
+        <header class="panel-header">
+          <button class="back-button" data-back="main" aria-label="Volver al menú principal">←</button>
+          <div>
+            <span class="eyebrow">TECLADO · MANDO · TÁCTIL</span>
+            <h2>CONTROLES</h2>
+          </div>
+        </header>
+        <div class="controls-grid">
+          <div class="control-card"><kbd>← → / A D</kbd><strong>MOVERSE</strong></div>
+          <div class="control-card"><kbd>↓ / S</kbd>          <strong>AGACHARSE / BASS DROP</strong></div>
+          <div class="control-card"><kbd>Z / ESPACIO</kbd><strong>SALTAR</strong></div>
+          <div class="control-card"><kbd>X</kbd><strong>DISPARAR / PODER</strong></div>
+          <div class="control-card"><kbd>C</kbd><strong>CAMBIAR PODER</strong></div>
+          <div class="control-card"><kbd>ESC / P</kbd><strong>PAUSA</strong></div>
+          <div class="control-card wide"><kbd>GAMEPAD</kbd><strong>STICK / CRUCETA · A SALTO · X DISPARO · Y PODER · START PAUSA</strong></div>
+        </div>
+        <p class="panel-note">Los mandos y los controles táctiles se conectan sin desactivar el teclado.</p>
+      </section>
+
+      <section id="screen-victory" class="screen dialog-screen hidden">
+        <div class="dialog-card victory-card">
+          <span class="eyebrow">CONEXIÓN RESTABLECIDA</span>
+          <h2 id="victory-title">FRECUENCIA LIBERADA</h2>
+          <p id="victory-copy"></p>
+          <div id="unlocked-power" class="unlocked-power"></div>
+          <button id="btn-victory-continue" class="primary">ELEGIR FASE</button>
+        </div>
+      </section>
+
+      <section id="touch-controls" class="touch-controls hidden" aria-label="Controles táctiles">
+        <div class="touch-left">
+          <button data-touch="left" aria-label="Mover a la izquierda">◀</button>
+          <button data-touch="right" aria-label="Mover a la derecha">▶</button>
+          <button data-touch="down" class="small" aria-label="Bajar o usar Bass Drop">▼</button>
+        </div>
+        <div class="touch-right">
+          <button data-touch="switch" class="small" aria-label="Cambiar poder">PWR</button>
+          <button data-touch="shoot" aria-label="Disparar">X</button>
+          <button data-touch="jump" class="jump" aria-label="Saltar">A</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
