@@ -66,6 +66,39 @@ function saveOptions() {
   audio.applyOptions();
 }
 
+function handleMenuInput(action) {
+  if (action === "pause" && engine.status === "paused") {
+    document.getElementById("btn-resume").click();
+    return;
+  }
+
+  const screen = document.querySelector(".screen:not(.hidden)");
+  if (!screen) return;
+  const controls = [...screen.querySelectorAll("button:not(:disabled), input:not(:disabled)")]
+    .filter((control) => control.type !== "file");
+  if (!controls.length) return;
+
+  let focused = controls.includes(document.activeElement) ? document.activeElement : null;
+  if (focused?.type === "range" && (action === "left" || action === "right")) {
+    focused.value = String(Number(focused.value) + (action === "left" ? -Number(focused.step || 1) : Number(focused.step || 1)));
+    focused.dispatchEvent(new Event("input", { bubbles: true }));
+    focused.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+
+  if (action === "jump" || action === "shoot") {
+    (focused ?? controls[0]).click();
+    return;
+  }
+
+  const step = action === "left" || action === "up" ? -1 : 1;
+  if (!["left", "right", "up", "down"].includes(action)) return;
+  const current = focused ? controls.indexOf(focused) : action === "left" || action === "up" ? 0 : -1;
+  focused = controls[(current + step + controls.length) % controls.length];
+  focused.focus();
+  focused.scrollIntoView({ block: "nearest" });
+}
+
 function showStages() {
   engine.menu();
   ui.renderStages(progress, launchStage);
@@ -113,6 +146,7 @@ const engine = new GameEngine(
     onState: (state) => {
       input.active = state === "playing";
     },
+    onMenuInput: handleMenuInput,
     onGameOver: () => {
       input.active = false;
       ui.toast("SIN SEÑAL · REINTENTA LA FASE", 2000);

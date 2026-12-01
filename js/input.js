@@ -13,6 +13,9 @@ const KEY_ACTIONS = {
   KeyP: "pause"
 };
 
+const GAMEPAD_DEAD_ZONE = 0.25;
+const GAMEPAD_ACTIONS = ["left", "right", "up", "down", "jump", "shoot", "switch", "pause"];
+
 export class InputManager {
   constructor() {
     this.actions = new Set();
@@ -87,32 +90,28 @@ export class InputManager {
 
   update() {
     const gamepads = navigator.getGamepads?.() ?? [];
-    let connected = null;
-    for (const pad of gamepads) {
-      if (pad?.connected) {
-        connected = pad;
-        break;
-      }
-    }
-    if (!connected) return;
-
-    const current = {
-      left: connected.axes[0] < -0.28 || connected.buttons[14]?.pressed,
-      right: connected.axes[0] > 0.28 || connected.buttons[15]?.pressed,
-      down: connected.axes[1] > 0.55 || connected.buttons[13]?.pressed,
+    const connected = [...gamepads].find((pad) => pad?.connected);
+    const axisX = connected?.axes[0] ?? 0;
+    const axisY = connected?.axes[1] ?? 0;
+    const current = connected ? {
+      left: axisX < -GAMEPAD_DEAD_ZONE || connected.buttons[14]?.pressed,
+      right: axisX > GAMEPAD_DEAD_ZONE || connected.buttons[15]?.pressed,
+      up: axisY < -GAMEPAD_DEAD_ZONE || connected.buttons[12]?.pressed,
+      down: axisY > GAMEPAD_DEAD_ZONE || connected.buttons[13]?.pressed,
       jump: connected.buttons[0]?.pressed,
       shoot: connected.buttons[2]?.pressed,
       switch: connected.buttons[3]?.pressed,
       pause: connected.buttons[9]?.pressed
-    };
+    } : {};
 
-    for (const [action, down] of Object.entries(current)) {
-      const key = `pad-${action}`;
-      const before = this.previous.has(key);
-      if (down && !before) this.setAction(action, true, key);
-      if (!down && before) this.setAction(action, false, key);
-      if (down) this.previous.add(key);
-      else this.previous.delete(key);
+    for (const action of GAMEPAD_ACTIONS) {
+      const source = `pad-${action}`;
+      const down = Boolean(current[action]);
+      const wasDown = this.previous.has(source);
+      if (down && !wasDown) this.setAction(action, true, source);
+      if (!down && wasDown) this.setAction(action, false, source);
+      if (down) this.previous.add(source);
+      else this.previous.delete(source);
     }
   }
 
@@ -143,6 +142,5 @@ export class InputManager {
     this.released.clear();
     this.sources.clear();
     this.touchHeld.clear();
-    this.previous.clear();
   }
 }

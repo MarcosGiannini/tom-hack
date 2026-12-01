@@ -3,6 +3,8 @@ import { RhythmClock } from "./audio.js";
 import { Level } from "./levels.js";
 import { Player, POWER_DEFINITIONS } from "./player.js";
 
+const VIEWPORT_WIDTH = 1280;
+const VIEWPORT_HEIGHT = 720;
 const overlaps = (a, b) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
@@ -84,7 +86,13 @@ export class GameEngine {
     const dt = Math.min(0.033, Math.max(0, (timestamp - this.lastTime) / 1000));
     this.lastTime = timestamp;
     this.input.update();
-    if (this.status === "playing") this.update(dt);
+    if (this.status === "playing") {
+      this.update(dt);
+    } else {
+      for (const action of ["left", "right", "up", "down", "jump", "shoot", "switch", "pause"]) {
+        if (this.input.consume(action)) this.callbacks.onMenuInput?.(action);
+      }
+    }
     this.draw();
     this.input.endFrame();
     requestAnimationFrame(this.raf);
@@ -172,7 +180,7 @@ export class GameEngine {
     const target = this.arenaActive
       ? this.level.arenaX - 150
       : this.player.x - 400;
-    const maxCamera = this.level.width - this.canvas.width;
+    const maxCamera = this.level.width - VIEWPORT_WIDTH;
     const clamped = Math.max(0, Math.min(maxCamera, target));
     this.cameraX += (clamped - this.cameraX) * Math.min(1, dt * 8);
     if (this.shakeTimer > 0) {
@@ -333,6 +341,14 @@ export class GameEngine {
 
   draw() {
     const ctx = this.ctx;
+    ctx.setTransform(
+      this.canvas.width / VIEWPORT_WIDTH,
+      0,
+      0,
+      this.canvas.height / VIEWPORT_HEIGHT,
+      0,
+      0
+    );
     ctx.save();
     if (this.status === "menu" || !this.level) {
       this.drawAttractScreen(ctx);
@@ -348,7 +364,7 @@ export class GameEngine {
     this.drawParticles(ctx);
     if (this.halfTime > 0) {
       ctx.fillStyle = "rgba(80,110,255,0.09)";
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
     }
     ctx.restore();
   }
@@ -392,7 +408,7 @@ export class GameEngine {
     for (const projectile of this.projectiles) {
       if (projectile.delay > 0) continue;
       const x = projectile.x - this.cameraX;
-      if (x < -projectile.w || x > this.canvas.width) continue;
+      if (x < -projectile.w || x > VIEWPORT_WIDTH) continue;
       ctx.fillStyle = projectile.color;
       if (projectile.kind === "laser") {
         ctx.globalAlpha = this.options.comfort ? 0.55 : 0.82;
